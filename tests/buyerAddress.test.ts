@@ -22,7 +22,7 @@ describe("compatible buyer addresses", () => {
   expect(fetch).not.toHaveBeenCalled();
  });
  it("validates successful responses and handles outages", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ok:true, json: async () => ({success:true,data:{pincode:"560062",post_offices:[{district:"Bengaluru Urban",state:"Karnataka"}]}})}));
+   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ok:true, json: async () => ([{Status:"Success",PostOffice:[{District:"Bengaluru Urban",State:"Karnataka"}]}])}));
   expect(await lookupPin("560062", new AbortController().signal)).toEqual({city:"Bengaluru Urban", state:"Karnataka"});
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ok:false}));
   await expect(lookupPin("560062", new AbortController().signal)).rejects.toThrow("manually");

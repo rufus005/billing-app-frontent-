@@ -10,14 +10,14 @@ export function joinBuyerAddress(a: AddressParts) {
 }
 export async function lookupPin(pin: string, signal: AbortSignal) {
   if (!/^[1-9]\d{5}$/.test(pin)) throw Error("Enter a valid 6-digit PIN Code.");
-  const response = await fetch(`https://api.pincodeapi.in/api/v1/pincode/${pin}`, { signal, credentials: "omit" });
+  const response = await fetch(`https://api.postalpincode.in/pincode/${pin}`, { signal, credentials: "omit" });
   if (!response.ok) throw Error("PIN lookup unavailable. Enter City / District and State manually.");
   const result = await response.json();
-  const offices = result?.data?.post_offices;
-  if (!result.success || result.data?.pincode !== pin || !Array.isArray(offices) || !offices.length)
+  const offices = Array.isArray(result) ? result[0]?.PostOffice : undefined;
+  if (result?.[0]?.Status !== "Success" || !Array.isArray(offices) || !offices.length)
     throw Error("PIN Code not found. Check it or enter address details manually.");
-  const places = offices.filter((p: { district?: unknown; state?: unknown }) => typeof p.district === "string" && typeof p.state === "string");
-  if (!places.length || places.some(p => p.district !== places[0].district || p.state !== places[0].state))
+  const places = offices.filter((p: { District?: unknown; State?: unknown }) => typeof p.District === "string" && typeof p.State === "string");
+  if (!places.length || places.some(p => p.District !== places[0].District || p.State !== places[0].State))
     throw Error("Multiple locations found. Enter City / District and State manually.");
-  return { city: places[0].district as string, state: places[0].state as string };
+  return { city: places[0].District as string, state: places[0].State as string };
 }

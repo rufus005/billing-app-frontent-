@@ -37,7 +37,7 @@ export function BuyerAddressFields({
     let timeout: ReturnType<typeof setTimeout>;
     const timer = setTimeout(async () => {
       setLookup("Looking up PIN Code…");
-      timeout = setTimeout(() => controller.abort(), 8000);
+      timeout = setTimeout(() => controller.abort(), 12000);
       try {
         const place = await lookupPin(requestedPin, controller.signal);
         if (!active) return;

@@ -19,7 +19,7 @@ export function api<T>(
   path: string,
   method = "GET",
   body?: unknown,
-  timeoutMs = 20000,
+  timeoutMs = 45000,
 ): Promise<T> {
   // Only coalesce concurrent reads, scoped to the current credentials. Never cache results.
   const key = JSON.stringify([session.get(), path, timeoutMs]);
@@ -29,11 +29,24 @@ export function api<T>(
   }
   const existing = pending.get(key);
   if (existing) return existing as Promise<T>;
-  const promise = request<T>(path, method, body, timeoutMs).finally(() => {
-    if (pending.get(key) === promise) pending.delete(key);
-  });
+  const promise = request<T>(path, method, body, timeoutMs)
+    .catch((error) => {
+      if (method === "GET" && isRetryableRequestError(error))
+        return request<T>(path, method, body, timeoutMs);
+      throw error;
+    })
+    .finally(() => {
+      if (pending.get(key) === promise) pending.delete(key);
+    });
   pending.set(key, promise);
   return promise;
+}
+function isRetryableRequestError(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  return (
+    message.includes("took too long") ||
+    message.includes("Unable to reach the server")
+  );
 }
 async function request<T>(
   path: string,
